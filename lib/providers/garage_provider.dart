@@ -1,0 +1,143 @@
+import 'package:flutter/material.dart';
+import '../models/garage.dart';
+import '../services/firestore_service.dart';
+
+/// Garage data and favorites state provider
+class GarageProvider extends ChangeNotifier {
+  final FirestoreService _firestoreService = FirestoreService();
+
+  List<Garage> _garages = [];
+  List<Garage> _filteredGarages = [];
+  List<String> _favoriteIds = [];
+  bool _isLoading = false;
+  String? _errorMessage;
+  String _searchQuery = '';
+
+  // Getters
+  List<Garage> get garages => _garages;
+  List<Garage> get filteredGarages => _filteredGarages;
+  List<String> get favoriteIds => _favoriteIds;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  String get searchQuery => _searchQuery;
+
+  /// Load all garages
+  Future<void> loadGarages() async {
+    _setLoading(true);
+    _clearError();
+
+    try {
+      _garages = await _firestoreService.getGarages();
+      _filteredGarages = List.from(_garages);
+      _setLoading(false);
+    } catch (e) {
+      _setError('Failed to load garages');
+      _setLoading(false);
+    }
+  }
+
+  /// Update garages list (with distances calculated)
+  void updateGarages(List<Garage> garages) {
+    _garages = garages;
+    _applySearch();
+    notifyListeners();
+  }
+
+  /// Search garages by name or service
+  void searchGarages(String query) {
+    _searchQuery = query;
+    _applySearch();
+    notifyListeners();
+  }
+
+  void _applySearch() {
+    if (_searchQuery.isEmpty) {
+      _filteredGarages = List.from(_garages);
+    } else {
+      final lowerQuery = _searchQuery.toLowerCase();
+      _filteredGarages = _garages.where((garage) {
+        return garage.name.toLowerCase().contains(lowerQuery) ||
+            garage.services.any((s) => s.toLowerCase().contains(lowerQuery));
+      }).toList();
+    }
+  }
+
+  /// Clear search
+  void clearSearch() {
+    _searchQuery = '';
+    _filteredGarages = List.from(_garages);
+    notifyListeners();
+  }
+
+  /// Set user's favorite garage IDs
+  void setFavoriteIds(List<String> ids) {
+    _favoriteIds = ids;
+    notifyListeners();
+  }
+
+  /// Check if garage is favorite
+  bool isFavorite(String garageId) {
+    return _favoriteIds.contains(garageId);
+  }
+
+  /// Toggle favorite status
+  Future<void> toggleFavorite(String uid, String garageId) async {
+    try {
+      if (_favoriteIds.contains(garageId)) {
+        await _firestoreService.removeFromFavorites(uid, garageId);
+        _favoriteIds.remove(garageId);
+      } else {
+        await _firestoreService.addToFavorites(uid, garageId);
+        _favoriteIds.add(garageId);
+      }
+      notifyListeners();
+    } catch (e) {
+      _setError('Failed to update favorites');
+    }
+  }
+
+  /// Get favorite garages
+  List<Garage> get favoriteGarages {
+    return _garages.where((g) => _favoriteIds.contains(g.id)).toList();
+  }
+
+  /// Get nearby garages (sorted by distance)
+  List<Garage> get nearbyGarages {
+    final sorted = List<Garage>.from(_garages);
+    sorted.sort((a, b) {
+      final distA = a.distanceKm ?? double.infinity;
+      final distB = b.distanceKm ?? double.infinity;
+      return distA.compareTo(distB);
+    });
+    return sorted;
+  }
+
+  /// Seed sample data (call once)
+  Future<void> seedData() async {
+    try {
+      await _firestoreService.seedGarages();
+      await loadGarages();
+    } catch (e) {
+      _setError('Failed to seed data');
+    }
+  }
+
+  void _setLoading(bool value) {
+    _isLoading = value;
+    notifyListeners();
+  }
+
+  void _setError(String message) {
+    _errorMessage = message;
+    notifyListeners();
+  }
+
+  void _clearError() {
+    _errorMessage = null;
+  }
+
+  void clearError() {
+    _clearError();
+    notifyListeners();
+  }
+}

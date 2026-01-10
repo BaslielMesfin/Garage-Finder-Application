@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "916186544360",
+    "project_id": "garage-finder-eb074",
+    "storage_bucket": "garage-finder-eb074.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:916186544360:android:f36d465a6c3fd9c5ebb15d",
+        "android_client_info": {
+          "package_name": "com.example.garage_finder_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "916186544360-l8ak5rga91uprtod8b4f5mcq7vrogd68.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.garage_finder_app",
+            "certificate_hash": "8bf855a4d4e5c03841cc542b21c7ac4f0c31f855"
+          }
+        },
+        {
+          "client_id": "916186544360-be39pgee938q6mse7ppuvabv7o1bt2jq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCC0E6Shkp_lvf7QymaHtlmi8To5KhcCnA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "916186544360-be39pgee938q6mse7ppuvabv7o1bt2jq.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
