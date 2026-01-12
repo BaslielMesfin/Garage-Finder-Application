@@ -15,9 +15,9 @@ class FavoritesScreen extends StatelessWidget {
     final garageProvider = context.watch<GarageProvider>();
     final authProvider = context.watch<AuthProvider>();
     final favoriteGarages = garageProvider.favoriteGarages;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundWhite,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,19 +42,25 @@ class FavoritesScreen extends StatelessWidget {
                           Icon(
                             Icons.favorite_border,
                             size: 64,
-                            color: AppColors.textLight,
+                            color: isDark
+                                ? Colors.grey[600]
+                                : AppColors.textLight,
                           ),
                           const SizedBox(height: 16),
                           Text(
                             'No favorites yet',
                             style: AppTextStyles.heading3.copyWith(
-                              color: AppColors.textSecondary,
+                              color: isDark
+                                  ? Colors.grey[400]
+                                  : AppColors.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'Start adding garages to your favorites',
-                            style: AppTextStyles.subtitle,
+                            style: AppTextStyles.subtitle.copyWith(
+                              color: isDark ? Colors.grey[500] : null,
+                            ),
                           ),
                         ],
                       ),

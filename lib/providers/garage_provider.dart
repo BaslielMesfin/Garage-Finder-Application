@@ -27,10 +27,18 @@ class GarageProvider extends ChangeNotifier {
     _clearError();
 
     try {
+      print('DEBUG GarageProvider: Loading garages from Firestore...');
       _garages = await _firestoreService.getGarages();
+      print('DEBUG GarageProvider: Loaded ${_garages.length} garages');
+      for (var g in _garages) {
+        print(
+          'DEBUG GarageProvider: - ${g.name} at (${g.latitude}, ${g.longitude})',
+        );
+      }
       _filteredGarages = List.from(_garages);
       _setLoading(false);
     } catch (e) {
+      print('DEBUG GarageProvider: Error loading garages: $e');
       _setError('Failed to load garages');
       _setLoading(false);
     }

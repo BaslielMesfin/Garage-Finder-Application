@@ -109,7 +109,8 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return result != null;
     } catch (e) {
-      _setError('Google sign-in failed. Please try again.');
+      // Show actual error for debugging
+      _setError('Google sign-in failed: ${e.toString()}');
       _setLoading(false);
       return false;
     }

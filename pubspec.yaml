@@ -53,6 +53,16 @@ dependencies:
   cached_network_image: ^3.4.1
   image_picker: ^1.1.2
 
+  # Maps
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+
+  # URL Launcher (for phone calls)
+  url_launcher: ^6.3.1
+  
+  # Preferences
+  shared_preferences: ^2.3.5
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

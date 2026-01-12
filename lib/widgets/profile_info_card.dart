@@ -17,12 +17,16 @@ class ProfileInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.backgroundWhite,
+        color: isDark ? const Color(0xFF2C2C2C) : AppColors.backgroundWhite,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(
+          color: isDark ? const Color(0xFF3C3C3C) : AppColors.borderLight,
+        ),
       ),
       child: Row(
         children: [
@@ -40,11 +44,18 @@ class ProfileInfoCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: AppTextStyles.labelSmall),
+                Text(
+                  label,
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: isDark ? Colors.grey[400] : null,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   value,
-                  style: AppTextStyles.bodyMedium,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: isDark ? Colors.white : null,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

@@ -14,11 +14,11 @@
       },
       "oauth_client": [
         {
-          "client_id": "916186544360-l8ak5rga91uprtod8b4f5mcq7vrogd68.apps.googleusercontent.com",
+          "client_id": "916186544360-lpo2ock9lniqqdm08biq01m12ng6d05c.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.example.garage_finder_app",
-            "certificate_hash": "8bf855a4d4e5c03841cc542b21c7ac4f0c31f855"
+            "certificate_hash": "8bf85ad4e5c03841cc542b2514ac4f0c31f851c7"
           }
         },
         {

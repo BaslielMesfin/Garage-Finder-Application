@@ -72,8 +72,14 @@ class OutlinedPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = borderColor ?? AppColors.borderLight;
-    final txtColor = textColor ?? AppColors.textPrimary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final defaultBorderColor = isDark
+        ? const Color(0xFF3C3C3C)
+        : AppColors.borderLight;
+    final defaultTextColor = isDark ? Colors.white : AppColors.textPrimary;
+
+    final color = borderColor ?? defaultBorderColor;
+    final txtColor = textColor ?? defaultTextColor;
 
     return SizedBox(
       width: fullWidth ? double.infinity : null,

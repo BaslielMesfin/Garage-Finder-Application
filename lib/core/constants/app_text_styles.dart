@@ -25,6 +25,12 @@ class AppTextStyles {
     color: AppColors.textPrimary,
   );
 
+  static TextStyle heading4 = GoogleFonts.inter(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
+
   // App Title (Blue)
   static TextStyle appTitle = GoogleFonts.inter(
     fontSize: 28,

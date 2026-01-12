@@ -5,7 +5,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 /// Authentication service for Firebase Auth
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  // Use the web client ID (client_type: 3) from google-services.json
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: ['email', 'profile'],
+    serverClientId:
+        '916186544360-be39pgee938q6mse7ppuvabv7o1bt2jq.apps.googleusercontent.com',
+  );
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   /// Get current user
@@ -59,17 +64,27 @@ class AuthService {
   /// Sign in with Google
   Future<UserCredential?> signInWithGoogle() async {
     try {
+      print('DEBUG: Starting Google Sign-In...');
+
       // Trigger the Google Sign In flow
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
 
+      print('DEBUG: googleUser = $googleUser');
+
       if (googleUser == null) {
         // User cancelled the sign-in
+        print('DEBUG: User cancelled sign-in');
         return null;
       }
+
+      print('DEBUG: Getting authentication...');
 
       // Obtain the auth details from the request
       final GoogleSignInAuthentication googleAuth =
           await googleUser.authentication;
+
+      print('DEBUG: accessToken = ${googleAuth.accessToken != null}');
+      print('DEBUG: idToken = ${googleAuth.idToken != null}');
 
       // Create a new credential
       final OAuthCredential credential = GoogleAuthProvider.credential(
@@ -77,9 +92,15 @@ class AuthService {
         idToken: googleAuth.idToken,
       );
 
+      print('DEBUG: Signing in to Firebase...');
+
       // Sign in to Firebase with the credential
       final UserCredential userCredential = await _auth.signInWithCredential(
         credential,
+      );
+
+      print(
+        'DEBUG: Firebase sign-in successful! User: ${userCredential.user?.email}',
       );
 
       // Check if user document exists, create if not
@@ -97,7 +118,9 @@ class AuthService {
       }
 
       return userCredential;
-    } catch (e) {
+    } catch (e, stackTrace) {
+      print('DEBUG: Error in signInWithGoogle: $e');
+      print('DEBUG: Stack trace: $stackTrace');
       rethrow;
     }
   }

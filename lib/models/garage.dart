@@ -35,13 +35,24 @@ class Garage {
       id: doc.id,
       name: data['name'] ?? '',
       imageUrl: data['imageUrl'] ?? '',
-      rating: (data['rating'] ?? 0).toDouble(),
-      latitude: (data['latitude'] ?? 0).toDouble(),
-      longitude: (data['longitude'] ?? 0).toDouble(),
+      rating: _parseDouble(data['rating']),
+      latitude: _parseDouble(data['latitude']),
+      longitude: _parseDouble(data['longitude']),
       services: List<String>.from(data['services'] ?? []),
       phone: data['phone'] ?? '',
       address: data['address'] ?? '',
     );
+  }
+
+  /// Helper to parse double from various types (num, String, etc.)
+  static double _parseDouble(dynamic value) {
+    if (value == null) return 0.0;
+    if (value is num) return value.toDouble();
+    if (value is String) {
+      // Remove whitespace/newlines and parse
+      return double.tryParse(value.trim()) ?? 0.0;
+    }
+    return 0.0;
   }
 
   /// Convert Garage to Firestore document

@@ -14,12 +14,14 @@ class BottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.backgroundWhite,
+        color: isDark ? const Color(0xFF1E1E1E) : AppColors.backgroundWhite,
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: isDark ? Colors.black26 : AppColors.cardShadow,
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),
@@ -37,6 +39,7 @@ class BottomNavBar extends StatelessWidget {
                 label: 'Home',
                 isActive: currentIndex == 0,
                 onTap: () => onTap(0),
+                isDark: isDark,
               ),
               _NavItem(
                 icon: Icons.search_outlined,
@@ -44,6 +47,7 @@ class BottomNavBar extends StatelessWidget {
                 label: 'Search',
                 isActive: currentIndex == 1,
                 onTap: () => onTap(1),
+                isDark: isDark,
               ),
               _NavItem(
                 icon: Icons.favorite_border,
@@ -51,13 +55,23 @@ class BottomNavBar extends StatelessWidget {
                 label: 'Favorites',
                 isActive: currentIndex == 2,
                 onTap: () => onTap(2),
+                isDark: isDark,
+              ),
+              _NavItem(
+                icon: Icons.lightbulb_outline,
+                activeIcon: Icons.lightbulb,
+                label: 'Tips',
+                isActive: currentIndex == 3,
+                onTap: () => onTap(3),
+                isDark: isDark,
               ),
               _NavItem(
                 icon: Icons.person_outline,
                 activeIcon: Icons.person,
                 label: 'Profile',
-                isActive: currentIndex == 3,
-                onTap: () => onTap(3),
+                isActive: currentIndex == 4,
+                onTap: () => onTap(4),
+                isDark: isDark,
               ),
             ],
           ),
@@ -73,6 +87,7 @@ class _NavItem extends StatelessWidget {
   final String label;
   final bool isActive;
   final VoidCallback onTap;
+  final bool isDark;
 
   const _NavItem({
     required this.icon,
@@ -80,10 +95,13 @@ class _NavItem extends StatelessWidget {
     required this.label,
     required this.isActive,
     required this.onTap,
+    this.isDark = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final inactiveColor = isDark ? Colors.grey[400] : AppColors.textLight;
+
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -95,7 +113,7 @@ class _NavItem extends StatelessWidget {
             Icon(
               isActive ? activeIcon : icon,
               size: 24,
-              color: isActive ? AppColors.primaryBlue : AppColors.textLight,
+              color: isActive ? AppColors.primaryBlue : inactiveColor,
             ),
             const SizedBox(height: 4),
             Text(
@@ -103,7 +121,7 @@ class _NavItem extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-                color: isActive ? AppColors.primaryBlue : AppColors.textLight,
+                color: isActive ? AppColors.primaryBlue : inactiveColor,
               ),
             ),
           ],

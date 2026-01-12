@@ -19,16 +19,18 @@ class FavoriteGarageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
-          color: AppColors.backgroundWhite,
+          color: isDark ? const Color(0xFF2C2C2C) : AppColors.backgroundWhite,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: AppColors.cardShadow,
+              color: isDark ? Colors.black26 : AppColors.cardShadow,
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -51,18 +53,22 @@ class FavoriteGarageCard extends StatelessWidget {
                     fit: BoxFit.cover,
                     placeholder: (context, url) => Container(
                       height: 160,
-                      color: AppColors.backgroundGray,
+                      color: isDark
+                          ? Colors.grey[800]
+                          : AppColors.backgroundGray,
                       child: const Center(
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                     ),
                     errorWidget: (context, url, error) => Container(
                       height: 160,
-                      color: AppColors.backgroundGray,
-                      child: const Icon(
+                      color: isDark
+                          ? Colors.grey[800]
+                          : AppColors.backgroundGray,
+                      child: Icon(
                         Icons.car_repair,
                         size: 50,
-                        color: AppColors.textLight,
+                        color: isDark ? Colors.grey[600] : AppColors.textLight,
                       ),
                     ),
                   ),
@@ -77,10 +83,17 @@ class FavoriteGarageCard extends StatelessWidget {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: AppColors.backgroundWhite,
+                        color: isDark
+                            ? const Color(0xFF2C2C2C)
+                            : AppColors.backgroundWhite,
                         shape: BoxShape.circle,
                         boxShadow: [
-                          BoxShadow(color: AppColors.cardShadow, blurRadius: 4),
+                          BoxShadow(
+                            color: isDark
+                                ? Colors.black26
+                                : AppColors.cardShadow,
+                            blurRadius: 4,
+                          ),
                         ],
                       ),
                       child: const Icon(
@@ -101,7 +114,9 @@ class FavoriteGarageCard extends StatelessWidget {
                 children: [
                   Text(
                     garage.name,
-                    style: AppTextStyles.garageName,
+                    style: AppTextStyles.garageName.copyWith(
+                      color: isDark ? Colors.white : null,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

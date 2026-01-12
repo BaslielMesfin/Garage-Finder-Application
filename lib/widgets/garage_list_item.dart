@@ -13,17 +13,19 @@ class GarageListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.backgroundWhite,
+          color: isDark ? const Color(0xFF2C2C2C) : AppColors.backgroundWhite,
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: AppColors.cardShadow,
+              color: isDark ? Colors.black26 : AppColors.cardShadow,
               blurRadius: 4,
               offset: const Offset(0, 1),
             ),
@@ -42,7 +44,7 @@ class GarageListItem extends StatelessWidget {
                 placeholder: (context, url) => Container(
                   width: 80,
                   height: 80,
-                  color: AppColors.backgroundGray,
+                  color: isDark ? Colors.grey[800] : AppColors.backgroundGray,
                   child: const Center(
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
@@ -50,11 +52,11 @@ class GarageListItem extends StatelessWidget {
                 errorWidget: (context, url, error) => Container(
                   width: 80,
                   height: 80,
-                  color: AppColors.backgroundGray,
-                  child: const Icon(
+                  color: isDark ? Colors.grey[800] : AppColors.backgroundGray,
+                  child: Icon(
                     Icons.car_repair,
                     size: 30,
-                    color: AppColors.textLight,
+                    color: isDark ? Colors.grey[600] : AppColors.textLight,
                   ),
                 ),
               ),
@@ -67,7 +69,9 @@ class GarageListItem extends StatelessWidget {
                 children: [
                   Text(
                     garage.name,
-                    style: AppTextStyles.garageName,
+                    style: AppTextStyles.garageName.copyWith(
+                      color: isDark ? Colors.white : null,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -83,10 +87,17 @@ class GarageListItem extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         garage.rating.toString(),
-                        style: AppTextStyles.rating,
+                        style: AppTextStyles.rating.copyWith(
+                          color: isDark ? Colors.white : null,
+                        ),
                       ),
                       const SizedBox(width: 8),
-                      Text('•', style: AppTextStyles.bodySmall),
+                      Text(
+                        '•',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: isDark ? Colors.grey[400] : null,
+                        ),
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         garage.formattedDistance,

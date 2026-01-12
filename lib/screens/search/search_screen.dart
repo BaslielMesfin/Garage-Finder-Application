@@ -26,9 +26,9 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final garageProvider = context.watch<GarageProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundWhite,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -39,7 +39,12 @@ class _SearchScreenState extends State<SearchScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Title
-                  Text('Search Garages', style: AppTextStyles.heading3),
+                  Text(
+                    'Search Garages',
+                    style: AppTextStyles.heading3.copyWith(
+                      color: isDark ? Colors.white : null,
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   // Search Bar
                   SearchBarWidget(
@@ -53,13 +58,18 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
             // Divider
-            const Divider(height: 1, color: AppColors.borderLight),
+            Divider(
+              height: 1,
+              color: isDark ? Colors.grey[700] : AppColors.borderLight,
+            ),
             // Results Count
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Text(
                 'Found ${garageProvider.filteredGarages.length} garages',
-                style: AppTextStyles.subtitle,
+                style: AppTextStyles.subtitle.copyWith(
+                  color: isDark ? Colors.grey[400] : null,
+                ),
               ),
             ),
             // Garage List
@@ -71,15 +81,19 @@ class _SearchScreenState extends State<SearchScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.search_off,
                             size: 64,
-                            color: AppColors.textLight,
+                            color: isDark
+                                ? Colors.grey[600]
+                                : AppColors.textLight,
                           ),
                           const SizedBox(height: 16),
                           Text(
                             'No garages found',
-                            style: AppTextStyles.subtitle,
+                            style: AppTextStyles.subtitle.copyWith(
+                              color: isDark ? Colors.grey[400] : null,
+                            ),
                           ),
                           if (_searchController.text.isNotEmpty) ...[
                             const SizedBox(height: 8),

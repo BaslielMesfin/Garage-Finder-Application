@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../providers/auth_provider.dart';
@@ -19,6 +22,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _locationController = TextEditingController();
+  final ImagePicker _imagePicker = ImagePicker();
+  String? _selectedImagePath;
 
   @override
   void initState() {
@@ -44,10 +49,60 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
+  /// Pick image from gallery or camera
+  Future<void> _pickImage() async {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from Gallery'),
+              onTap: () async {
+                Navigator.pop(context);
+                final XFile? image = await _imagePicker.pickImage(
+                  source: ImageSource.gallery,
+                  maxWidth: 512,
+                  maxHeight: 512,
+                  imageQuality: 75,
+                );
+                if (image != null) {
+                  setState(() {
+                    _selectedImagePath = image.path;
+                  });
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Take a Photo'),
+              onTap: () async {
+                Navigator.pop(context);
+                final XFile? image = await _imagePicker.pickImage(
+                  source: ImageSource.camera,
+                  maxWidth: 512,
+                  maxHeight: 512,
+                  imageQuality: 75,
+                );
+                if (image != null) {
+                  setState(() {
+                    _selectedImagePath = image.path;
+                  });
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 
     final authProvider = context.read<AuthProvider>();
+
     final success = await authProvider.updateProfile(
       name: _nameController.text.trim(),
       phone: _phoneController.text.trim().isEmpty
@@ -104,57 +159,67 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Column(
               children: [
                 // Profile Picture
-                Stack(
-                  children: [
-                    Container(
-                      width: 100,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.backgroundGray,
-                        border: Border.all(
-                          color: AppColors.primaryBlue,
-                          width: 3,
+                GestureDetector(
+                  onTap: _pickImage,
+                  child: Stack(
+                    children: [
+                      Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.backgroundGray,
+                          border: Border.all(
+                            color: AppColors.primaryBlue,
+                            width: 3,
+                          ),
+                          image: _selectedImagePath != null
+                              ? DecorationImage(
+                                  image: FileImage(File(_selectedImagePath!)),
+                                  fit: BoxFit.cover,
+                                )
+                              : authProvider.appUser?.photoUrl != null
+                              ? DecorationImage(
+                                  image: NetworkImage(
+                                    authProvider.appUser!.photoUrl!,
+                                  ),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
                         ),
-                        image: authProvider.appUser?.photoUrl != null
-                            ? DecorationImage(
-                                image: NetworkImage(
-                                  authProvider.appUser!.photoUrl!,
-                                ),
-                                fit: BoxFit.cover,
+                        child:
+                            (_selectedImagePath == null &&
+                                authProvider.appUser?.photoUrl == null)
+                            ? const Icon(
+                                Icons.person,
+                                size: 50,
+                                color: AppColors.textLight,
                               )
                             : null,
                       ),
-                      child: authProvider.appUser?.photoUrl == null
-                          ? const Icon(
-                              Icons.person,
-                              size: 50,
-                              color: AppColors.textLight,
-                            )
-                          : null,
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryBlue,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.backgroundWhite,
-                            width: 2,
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryBlue,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.backgroundWhite,
+                              width: 2,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.camera_alt,
+                            size: 16,
+                            color: Colors.white,
                           ),
                         ),
-                        child: const Icon(
-                          Icons.camera_alt,
-                          size: 16,
-                          color: Colors.white,
-                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 32),
                 // Name Field

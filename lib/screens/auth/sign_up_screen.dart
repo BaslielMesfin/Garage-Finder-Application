@@ -6,6 +6,7 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/social_login_button.dart';
+import '../main_navigation.dart';
 import 'login_screen.dart';
 
 /// Sign Up screen
@@ -41,13 +42,31 @@ class _SignUpScreenState extends State<SignUpScreen> {
       name: _nameController.text.trim(),
     );
 
-    if (!success && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(authProvider.errorMessage ?? 'Sign up failed'),
-          backgroundColor: AppColors.favoriteRed,
-        ),
-      );
+    if (mounted) {
+      if (success) {
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Welcome to Garage Finder!'),
+            backgroundColor: AppColors.successGreen,
+            duration: Duration(seconds: 2),
+          ),
+        );
+
+        // Navigate directly to home page
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const MainNavigation()),
+          (route) => false,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(authProvider.errorMessage ?? 'Sign up failed'),
+            backgroundColor: AppColors.favoriteRed,
+          ),
+        );
+      }
     }
   }
 

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/profile_info_card.dart';
 import 'edit_profile_screen.dart';
@@ -14,11 +15,13 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
     final user = authProvider.appUser;
     final firebaseUser = authProvider.firebaseUser;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundWhite,
+      backgroundColor: isDark ? null : AppColors.backgroundWhite,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -41,7 +44,7 @@ class ProfileScreen extends StatelessWidget {
                 height: 100,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.backgroundGray,
+                  color: isDark ? Colors.grey[800] : AppColors.backgroundGray,
                   border: Border.all(color: AppColors.primaryBlue, width: 3),
                   image: user?.photoUrl != null
                       ? DecorationImage(
@@ -51,10 +54,10 @@ class ProfileScreen extends StatelessWidget {
                       : null,
                 ),
                 child: user?.photoUrl == null
-                    ? const Icon(
+                    ? Icon(
                         Icons.person,
                         size: 50,
-                        color: AppColors.textLight,
+                        color: isDark ? Colors.grey[400] : AppColors.textLight,
                       )
                     : null,
               ),
@@ -62,7 +65,9 @@ class ProfileScreen extends StatelessWidget {
               // Name
               Text(
                 user?.name ?? firebaseUser?.displayName ?? 'User',
-                style: AppTextStyles.heading2,
+                style: AppTextStyles.heading2.copyWith(
+                  color: isDark ? Colors.white : null,
+                ),
               ),
               const SizedBox(height: 4),
               // Member Since
@@ -91,7 +96,44 @@ class ProfileScreen extends StatelessWidget {
                 label: 'Location',
                 value: user?.location ?? 'Not set',
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 24),
+              // Dark Mode Toggle
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.grey[800]?.withOpacity(0.5)
+                      : AppColors.backgroundGray,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      isDark ? Icons.dark_mode : Icons.light_mode,
+                      color: AppColors.primaryBlue,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Dark Mode',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: isDark ? Colors.white : AppColors.textPrimary,
+                      ),
+                    ),
+                    const Spacer(),
+                    Switch(
+                      value: themeProvider.isDarkMode,
+                      onChanged: (value) => themeProvider.toggleTheme(),
+                      activeColor: AppColors.primaryBlue,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
               // Edit Profile Button
               OutlinedPrimaryButton(
                 text: 'Edit Profile',
