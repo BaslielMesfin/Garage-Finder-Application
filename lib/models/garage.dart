@@ -6,6 +6,7 @@ class Garage {
   final String name;
   final String imageUrl;
   final double rating;
+  final int ratingCount;
   final double latitude;
   final double longitude;
   final List<String> services;
@@ -20,6 +21,7 @@ class Garage {
     required this.name,
     required this.imageUrl,
     required this.rating,
+    this.ratingCount = 0,
     required this.latitude,
     required this.longitude,
     required this.services,
@@ -36,6 +38,7 @@ class Garage {
       name: data['name'] ?? '',
       imageUrl: data['imageUrl'] ?? '',
       rating: _parseDouble(data['rating']),
+      ratingCount: (data['ratingCount'] as num?)?.toInt() ?? 0,
       latitude: _parseDouble(data['latitude']),
       longitude: _parseDouble(data['longitude']),
       services: List<String>.from(data['services'] ?? []),
@@ -61,6 +64,7 @@ class Garage {
       'name': name,
       'imageUrl': imageUrl,
       'rating': rating,
+      'ratingCount': ratingCount,
       'latitude': latitude,
       'longitude': longitude,
       'services': services,
@@ -76,12 +80,30 @@ class Garage {
       name: name,
       imageUrl: imageUrl,
       rating: rating,
+      ratingCount: ratingCount,
       latitude: latitude,
       longitude: longitude,
       services: services,
       phone: phone,
       address: address,
       distanceKm: distance,
+    );
+  }
+
+  /// Create a copy with updated rating
+  Garage copyWithRating(double newRating, int newRatingCount) {
+    return Garage(
+      id: id,
+      name: name,
+      imageUrl: imageUrl,
+      rating: newRating,
+      ratingCount: newRatingCount,
+      latitude: latitude,
+      longitude: longitude,
+      services: services,
+      phone: phone,
+      address: address,
+      distanceKm: distanceKm,
     );
   }
 
@@ -94,5 +116,11 @@ class Garage {
   /// Get services as comma-separated string
   String get servicesText {
     return services.join(', ');
+  }
+
+  /// Get formatted rating with count
+  String get formattedRatingWithCount {
+    if (ratingCount == 0) return 'No ratings';
+    return '${rating.toStringAsFixed(1)} ($ratingCount)';
   }
 }

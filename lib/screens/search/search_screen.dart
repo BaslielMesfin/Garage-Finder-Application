@@ -5,6 +5,7 @@ import '../../core/constants/app_text_styles.dart';
 import '../../providers/garage_provider.dart';
 import '../../widgets/search_bar_widget.dart';
 import '../../widgets/garage_list_item.dart';
+import '../garage/garage_detail_screen.dart';
 
 /// Search screen for finding garages
 class SearchScreen extends StatefulWidget {
@@ -116,7 +117,13 @@ class _SearchScreenState extends State<SearchScreen> {
                         return GarageListItem(
                           garage: garage,
                           onTap: () {
-                            // TODO: Navigate to garage details
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    GarageDetailScreen(garage: garage),
+                              ),
+                            );
                           },
                         );
                       },

@@ -130,6 +130,73 @@ class GarageProvider extends ChangeNotifier {
     }
   }
 
+  // ============ RATING OPERATIONS ============
+
+  // Cache for garage ratings
+  final Map<String, List<Map<String, dynamic>>> _garageRatings = {};
+  final Map<String, int?> _userRatings = {}; // garageId -> user's rating
+
+  /// Rate a garage (1-5 stars)
+  Future<bool> rateGarage({
+    required String userId,
+    required String userName,
+    required String garageId,
+    required int stars,
+  }) async {
+    try {
+      await _firestoreService.addRating(
+        garageId: garageId,
+        userId: userId,
+        userName: userName,
+        stars: stars,
+      );
+
+      // Update cache
+      _userRatings[garageId] = stars;
+
+      // Reload garages to get updated average
+      await loadGarages();
+
+      return true;
+    } catch (e) {
+      _setError('Failed to submit rating');
+      return false;
+    }
+  }
+
+  /// Get user's rating for a garage (returns null if not rated)
+  Future<int?> getUserRatingForGarage(String garageId, String userId) async {
+    // Check cache first
+    final cacheKey = garageId;
+    if (_userRatings.containsKey(cacheKey)) {
+      return _userRatings[cacheKey];
+    }
+
+    try {
+      final rating = await _firestoreService.getUserRating(garageId, userId);
+      _userRatings[cacheKey] = rating;
+      return rating;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Load all ratings for a garage (for display in detail screen)
+  Future<List<Map<String, dynamic>>> loadGarageRatings(String garageId) async {
+    try {
+      final ratings = await _firestoreService.getGarageRatings(garageId);
+      _garageRatings[garageId] = ratings;
+      return ratings;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /// Get cached ratings for a garage
+  List<Map<String, dynamic>> getCachedRatings(String garageId) {
+    return _garageRatings[garageId] ?? [];
+  }
+
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();

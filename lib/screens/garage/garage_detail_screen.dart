@@ -8,12 +8,94 @@ import '../../core/constants/app_text_styles.dart';
 import '../../models/garage.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/garage_provider.dart';
+import '../../widgets/star_rating_widget.dart';
 
 /// Garage Detail Screen - Shows full information about a garage
-class GarageDetailScreen extends StatelessWidget {
+class GarageDetailScreen extends StatefulWidget {
   final Garage garage;
 
   const GarageDetailScreen({super.key, required this.garage});
+
+  @override
+  State<GarageDetailScreen> createState() => _GarageDetailScreenState();
+}
+
+class _GarageDetailScreenState extends State<GarageDetailScreen> {
+  List<Map<String, dynamic>> _ratings = [];
+  int? _userRating;
+  bool _isLoadingRatings = true;
+  bool _isSubmittingRating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRatings();
+  }
+
+  Future<void> _loadRatings() async {
+    final garageProvider = context.read<GarageProvider>();
+    final authProvider = context.read<AuthProvider>();
+
+    // Load all ratings for this garage
+    final ratings = await garageProvider.loadGarageRatings(widget.garage.id);
+
+    // Load user's rating if logged in
+    int? userRating;
+    if (authProvider.appUser != null) {
+      userRating = await garageProvider.getUserRatingForGarage(
+        widget.garage.id,
+        authProvider.appUser!.uid,
+      );
+    }
+
+    if (mounted) {
+      setState(() {
+        _ratings = ratings;
+        _userRating = userRating;
+        _isLoadingRatings = false;
+      });
+    }
+  }
+
+  Future<void> _submitRating(int stars) async {
+    final authProvider = context.read<AuthProvider>();
+    final garageProvider = context.read<GarageProvider>();
+
+    if (authProvider.appUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please sign in to rate this garage')),
+      );
+      return;
+    }
+
+    setState(() => _isSubmittingRating = true);
+
+    final success = await garageProvider.rateGarage(
+      userId: authProvider.appUser!.uid,
+      userName: authProvider.appUser!.name.isNotEmpty
+          ? authProvider.appUser!.name
+          : 'Anonymous',
+      garageId: widget.garage.id,
+      stars: stars,
+    );
+
+    if (success && mounted) {
+      setState(() {
+        _userRating = stars;
+        _isSubmittingRating = false;
+      });
+      // Reload ratings to show updated list
+      _loadRatings();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Thanks for rating ${widget.garage.name}!'),
+          backgroundColor: AppColors.successGreen,
+        ),
+      );
+    } else if (mounted) {
+      setState(() => _isSubmittingRating = false);
+    }
+  }
 
   /// Make a phone call
   Future<void> _makePhoneCall(String phoneNumber) async {
@@ -27,10 +109,16 @@ class GarageDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final garageProvider = context.watch<GarageProvider>();
     final authProvider = context.watch<AuthProvider>();
-    final isFavorite = garageProvider.isFavorite(garage.id);
+    final isFavorite = garageProvider.isFavorite(widget.garage.id);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Get updated garage data from provider (for updated rating)
+    final updatedGarage = garageProvider.garages.firstWhere(
+      (g) => g.id == widget.garage.id,
+      orElse: () => widget.garage,
+    );
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundWhite,
       body: CustomScrollView(
         slivers: [
           // App Bar with Image
@@ -53,7 +141,7 @@ class GarageDetailScreen extends StatelessWidget {
                   if (authProvider.appUser != null) {
                     garageProvider.toggleFavorite(
                       authProvider.appUser!.uid,
-                      garage.id,
+                      widget.garage.id,
                     );
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -71,7 +159,7 @@ class GarageDetailScreen extends StatelessWidget {
                 children: [
                   // Garage Image
                   CachedNetworkImage(
-                    imageUrl: garage.imageUrl,
+                    imageUrl: widget.garage.imageUrl,
                     fit: BoxFit.cover,
                     placeholder: (context, url) => Container(
                       color: AppColors.backgroundGray,
@@ -108,7 +196,7 @@ class GarageDetailScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          garage.name,
+                          widget.garage.name,
                           style: AppTextStyles.heading2.copyWith(
                             color: Colors.white,
                           ),
@@ -123,13 +211,21 @@ class GarageDetailScreen extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              garage.rating.toStringAsFixed(1),
+                              updatedGarage.rating.toStringAsFixed(1),
                               style: AppTextStyles.bodyMedium.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            if (garage.distanceKm != null) ...[
+                            if (updatedGarage.ratingCount > 0) ...[
+                              Text(
+                                ' (${updatedGarage.ratingCount})',
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ],
+                            if (widget.garage.distanceKm != null) ...[
                               const SizedBox(width: 16),
                               const Icon(
                                 Icons.location_on,
@@ -138,7 +234,7 @@ class GarageDetailScreen extends StatelessWidget {
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                garage.formattedDistance,
+                                widget.garage.formattedDistance,
                                 style: AppTextStyles.bodyMedium.copyWith(
                                   color: Colors.white70,
                                 ),
@@ -162,12 +258,17 @@ class GarageDetailScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Services Section
-                  Text('Services', style: AppTextStyles.heading3),
+                  Text(
+                    'Services',
+                    style: AppTextStyles.heading3.copyWith(
+                      color: isDark ? Colors.white : null,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: garage.services.map((service) {
+                    children: widget.garage.services.map((service) {
                       return Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -194,36 +295,176 @@ class GarageDetailScreen extends StatelessWidget {
                   const SizedBox(height: 24),
 
                   // Contact Section
-                  Text('Contact', style: AppTextStyles.heading3),
+                  Text(
+                    'Contact',
+                    style: AppTextStyles.heading3.copyWith(
+                      color: isDark ? Colors.white : null,
+                    ),
+                  ),
                   const SizedBox(height: 12),
 
                   // Address Card
                   _InfoCard(
                     icon: Icons.location_on,
                     title: 'Address',
-                    subtitle: garage.address,
+                    subtitle: widget.garage.address,
                     iconColor: AppColors.primaryBlue,
+                    isDark: isDark,
                   ),
 
                   const SizedBox(height: 12),
 
                   // Phone Card (tappable)
                   GestureDetector(
-                    onTap: () => _makePhoneCall(garage.phone),
+                    onTap: () => _makePhoneCall(widget.garage.phone),
                     child: _InfoCard(
                       icon: Icons.phone,
                       title: 'Phone',
-                      subtitle: garage.phone,
+                      subtitle: widget.garage.phone,
                       iconColor: AppColors.successGreen,
-                      trailing: const Icon(
+                      isDark: isDark,
+                      trailing: Icon(
                         Icons.arrow_forward_ios,
                         size: 16,
-                        color: AppColors.textLight,
+                        color: isDark ? Colors.grey[400] : AppColors.textLight,
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
+
+                  // Rate This Garage Section
+                  Text(
+                    'Rate This Garage',
+                    style: AppTextStyles.heading3.copyWith(
+                      color: isDark ? Colors.white : null,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: isDark ? Colors.black26 : AppColors.cardShadow,
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        if (_isSubmittingRating)
+                          const CircularProgressIndicator()
+                        else ...[
+                          Text(
+                            _userRating != null ? 'Your Rating' : 'Tap to rate',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: isDark
+                                  ? Colors.grey[400]
+                                  : AppColors.textLight,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          StarRatingInput(
+                            initialRating: _userRating ?? 0,
+                            starSize: 40,
+                            onRatingChanged: _submitRating,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // Ratings List Section
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Ratings',
+                        style: AppTextStyles.heading3.copyWith(
+                          color: isDark ? Colors.white : null,
+                        ),
+                      ),
+                      if (updatedGarage.ratingCount > 0)
+                        Text(
+                          '${updatedGarage.ratingCount} ${updatedGarage.ratingCount == 1 ? 'rating' : 'ratings'}',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: isDark
+                                ? Colors.grey[400]
+                                : AppColors.textLight,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  if (_isLoadingRatings)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: CircularProgressIndicator(),
+                      ),
+                    )
+                  else if (_ratings.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF2C2C2C)
+                            : Colors.grey[100],
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.star_border,
+                            size: 48,
+                            color: isDark ? Colors.grey[600] : Colors.grey[400],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'No ratings yet',
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: isDark
+                                  ? Colors.grey[400]
+                                  : Colors.grey[600],
+                            ),
+                          ),
+                          Text(
+                            'Be the first to rate this garage!',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: isDark
+                                  ? Colors.grey[500]
+                                  : Colors.grey[500],
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _ratings.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final rating = _ratings[index];
+                        return _RatingListItem(
+                          userName: rating['userName'] ?? 'Anonymous',
+                          stars: rating['stars'] ?? 0,
+                          isDark: isDark,
+                        );
+                      },
+                    ),
+
+                  const SizedBox(height: 24),
 
                   // Action Buttons
                   Row(
@@ -231,7 +472,7 @@ class GarageDetailScreen extends StatelessWidget {
                       // Call Button
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: () => _makePhoneCall(garage.phone),
+                          onPressed: () => _makePhoneCall(widget.garage.phone),
                           icon: const Icon(Icons.phone, color: Colors.white),
                           label: const Text(
                             'Call Now',
@@ -257,7 +498,7 @@ class GarageDetailScreen extends StatelessWidget {
                             if (authProvider.appUser != null) {
                               garageProvider.toggleFavorite(
                                 authProvider.appUser!.uid,
-                                garage.id,
+                                widget.garage.id,
                               );
                             } else {
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -305,6 +546,67 @@ class GarageDetailScreen extends StatelessWidget {
   }
 }
 
+/// Rating list item widget
+class _RatingListItem extends StatelessWidget {
+  final String userName;
+  final int stars;
+  final bool isDark;
+
+  const _RatingListItem({
+    required this.userName,
+    required this.stars,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black12 : AppColors.cardShadow,
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          // Avatar
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: AppColors.primaryBlue.withOpacity(0.1),
+            child: Text(
+              userName.isNotEmpty ? userName[0].toUpperCase() : '?',
+              style: TextStyle(
+                color: AppColors.primaryBlue,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Name
+          Expanded(
+            child: Text(
+              userName,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: isDark ? Colors.white : null,
+                fontWeight: FontWeight.w500,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          // Stars
+          StarRatingWidget(rating: stars, starSize: 18),
+        ],
+      ),
+    );
+  }
+}
+
 /// Info card widget for displaying contact information
 class _InfoCard extends StatelessWidget {
   final IconData icon;
@@ -312,6 +614,7 @@ class _InfoCard extends StatelessWidget {
   final String subtitle;
   final Color iconColor;
   final Widget? trailing;
+  final bool isDark;
 
   const _InfoCard({
     required this.icon,
@@ -319,6 +622,7 @@ class _InfoCard extends StatelessWidget {
     required this.subtitle,
     required this.iconColor,
     this.trailing,
+    this.isDark = false,
   });
 
   @override
@@ -326,11 +630,11 @@ class _InfoCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF2C2C2C) : Colors.white,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: isDark ? Colors.black26 : AppColors.cardShadow,
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -354,7 +658,7 @@ class _InfoCard extends StatelessWidget {
                 Text(
                   title,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textLight,
+                    color: isDark ? Colors.grey[400] : AppColors.textLight,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -362,6 +666,7 @@ class _InfoCard extends StatelessWidget {
                   subtitle,
                   style: AppTextStyles.bodyMedium.copyWith(
                     fontWeight: FontWeight.w500,
+                    color: isDark ? Colors.white : null,
                   ),
                 ),
               ],

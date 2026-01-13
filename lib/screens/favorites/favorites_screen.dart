@@ -5,6 +5,7 @@ import '../../core/constants/app_text_styles.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/garage_provider.dart';
 import '../../widgets/favorite_garage_card.dart';
+import '../garage/garage_detail_screen.dart';
 
 /// Favorites screen showing saved garages
 class FavoritesScreen extends StatelessWidget {
@@ -73,7 +74,13 @@ class FavoritesScreen extends StatelessWidget {
                         return FavoriteGarageCard(
                           garage: garage,
                           onTap: () {
-                            // TODO: Navigate to garage details
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    GarageDetailScreen(garage: garage),
+                              ),
+                            );
                           },
                           onFavoritePressed: () {
                             if (authProvider.firebaseUser != null) {

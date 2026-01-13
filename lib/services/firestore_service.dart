@@ -157,6 +157,120 @@ class FirestoreService {
     }
   }
 
+  // ============ RATING OPERATIONS ============
+
+  /// Add or update a rating for a garage
+  Future<void> addRating({
+    required String garageId,
+    required String userId,
+    required String userName,
+    required int stars,
+  }) async {
+    try {
+      // Check if user already rated this garage
+      final existingRating = await _garagesCollection
+          .doc(garageId)
+          .collection('ratings')
+          .where('userId', isEqualTo: userId)
+          .get();
+
+      if (existingRating.docs.isNotEmpty) {
+        // Update existing rating
+        await existingRating.docs.first.reference.update({
+          'stars': stars,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      } else {
+        // Create new rating
+        await _garagesCollection.doc(garageId).collection('ratings').add({
+          'garageId': garageId,
+          'userId': userId,
+          'userName': userName,
+          'stars': stars,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+
+      // Update garage average rating
+      await _updateGarageAverageRating(garageId);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Get user's rating for a specific garage
+  Future<int?> getUserRating(String garageId, String userId) async {
+    try {
+      final snapshot = await _garagesCollection
+          .doc(garageId)
+          .collection('ratings')
+          .where('userId', isEqualTo: userId)
+          .get();
+
+      if (snapshot.docs.isEmpty) return null;
+
+      return (snapshot.docs.first.data()['stars'] as num?)?.toInt();
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Get all ratings for a garage
+  Future<List<Map<String, dynamic>>> getGarageRatings(String garageId) async {
+    try {
+      final snapshot = await _garagesCollection
+          .doc(garageId)
+          .collection('ratings')
+          .orderBy('createdAt', descending: true)
+          .get();
+
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+        return {
+          'id': doc.id,
+          'userId': data['userId'] ?? '',
+          'userName': data['userName'] ?? 'Anonymous',
+          'stars': (data['stars'] as num?)?.toInt() ?? 0,
+          'createdAt': (data['createdAt'] as Timestamp?)?.toDate(),
+        };
+      }).toList();
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Update garage's average rating (called internally after rating changes)
+  Future<void> _updateGarageAverageRating(String garageId) async {
+    try {
+      final snapshot = await _garagesCollection
+          .doc(garageId)
+          .collection('ratings')
+          .get();
+
+      if (snapshot.docs.isEmpty) {
+        await _garagesCollection.doc(garageId).update({
+          'rating': 0.0,
+          'ratingCount': 0,
+        });
+        return;
+      }
+
+      double totalStars = 0;
+      for (final doc in snapshot.docs) {
+        totalStars += (doc.data()['stars'] as num?)?.toDouble() ?? 0;
+      }
+
+      final averageRating = totalStars / snapshot.docs.length;
+
+      await _garagesCollection.doc(garageId).update({
+        'rating': double.parse(averageRating.toStringAsFixed(1)),
+        'ratingCount': snapshot.docs.length,
+      });
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   // ============ SEED DATA ============
 
   /// Seed initial garage data (call once to populate database)
