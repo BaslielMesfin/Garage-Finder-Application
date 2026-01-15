@@ -105,6 +105,33 @@ class _GarageDetailScreenState extends State<GarageDetailScreen> {
     }
   }
 
+  /// Open Google Maps with directions to the garage
+  Future<void> _openDirections() async {
+    final lat = widget.garage.latitude;
+    final lng = widget.garage.longitude;
+    final label = Uri.encodeComponent(widget.garage.name);
+
+    // Google Maps directions URL - starts from current location
+    final googleMapsUrl = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&destination_place_id=$label&travelmode=driving',
+    );
+
+    // Fallback to geo URI if Google Maps doesn't work
+    final geoUrl = Uri.parse('geo:$lat,$lng?q=$lat,$lng($label)');
+
+    if (await canLaunchUrl(googleMapsUrl)) {
+      await launchUrl(googleMapsUrl, mode: LaunchMode.externalApplication);
+    } else if (await canLaunchUrl(geoUrl)) {
+      await launchUrl(geoUrl, mode: LaunchMode.externalApplication);
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open maps application')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final garageProvider = context.watch<GarageProvider>();
@@ -466,7 +493,7 @@ class _GarageDetailScreenState extends State<GarageDetailScreen> {
 
                   const SizedBox(height: 24),
 
-                  // Action Buttons
+                  // Action Buttons - Row 1: Call & Save
                   Row(
                     children: [
                       // Call Button
@@ -533,6 +560,32 @@ class _GarageDetailScreenState extends State<GarageDetailScreen> {
                         ),
                       ),
                     ],
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // Directions Button - Full Width
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _openDirections,
+                      icon: const Icon(Icons.directions, color: Colors.white),
+                      label: const Text(
+                        'Get Directions in Google Maps',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryBlue,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
                   ),
 
                   const SizedBox(height: 32),
